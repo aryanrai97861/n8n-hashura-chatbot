@@ -1,0 +1,92 @@
+# Hasura Configuration Guide
+# This file shows how to configure Hasura for the chatbot application
+
+# 1. Database Connection
+# Connect Hasura to your Nhost PostgreSQL database
+# The connection string should be available in your Nhost dashboard
+
+# 2. Table Tracking
+# Track the following tables in Hasura:
+tables:
+  - name: chats
+    schema: public
+  - name: messages
+    schema: public
+
+# 3. Relationships
+# Configure the following relationships:
+relationships:
+  chats:
+    - name: messages
+      type: array
+      remote_table: messages
+      manual_configuration:
+        remote_table: messages
+        column_mapping:
+          id: chat_id
+  
+  messages:
+    - name: chat
+      type: object
+      remote_table: chats
+      manual_configuration:
+        remote_table: chats
+        column_mapping:
+          chat_id: id
+
+# 4. Permissions for 'user' role
+permissions:
+  chats:
+    user:
+      select:
+        filter:
+          user_id: { _eq: "X-Hasura-User-Id" }
+        columns: ["id", "title", "created_at", "updated_at"]
+      insert:
+        check:
+          user_id: { _eq: "X-Hasura-User-Id" }
+        columns: ["title"]
+        set:
+          user_id: "X-Hasura-User-Id"
+      update:
+        filter:
+          user_id: { _eq: "X-Hasura-User-Id" }
+        columns: ["title"]
+      delete:
+        filter:
+          user_id: { _eq: "X-Hasura-User-Id" }
+
+  messages:
+    user:
+      select:
+        filter:
+          user_id: { _eq: "X-Hasura-User-Id" }
+        columns: ["id", "chat_id", "content", "sender", "created_at"]
+      insert:
+        check:
+          user_id: { _eq: "X-Hasura-User-Id" }
+        columns: ["chat_id", "content", "sender"]
+        set:
+          user_id: "X-Hasura-User-Id"
+      update:
+        filter:
+          user_id: { _eq: "X-Hasura-User-Id" }
+        columns: ["content"]
+      delete:
+        filter:
+          user_id: { _eq: "X-Hasura-User-Id" }
+
+# 5. Authentication Configuration
+# Configure Nhost authentication in Hasura:
+# - Set HASURA_GRAPHQL_JWT_SECRET with Nhost JWT secret
+# - Configure webhook authentication if needed
+# - Set up proper CORS settings
+
+# 6. Environment Variables
+environment_variables:
+  HASURA_GRAPHQL_DATABASE_URL: "postgresql://..."
+  HASURA_GRAPHQL_JWT_SECRET: '{"type":"HS256","key":"your-nhost-jwt-secret"}'
+  HASURA_GRAPHQL_ADMIN_SECRET: "your-admin-secret"
+  HASURA_GRAPHQL_ENABLE_CONSOLE: "true"
+  HASURA_GRAPHQL_DEV_MODE: "true"
+

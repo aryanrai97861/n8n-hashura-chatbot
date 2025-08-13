@@ -1,0 +1,52 @@
+# Hasura Actions Configuration
+# This file defines the sendMessage action for chatbot integration
+
+actions:
+  - name: sendMessage
+    definition:
+      kind: synchronous
+      handler: https://your-n8n-webhook-url.com/webhook/chatbot
+      forward_client_headers: true
+      headers:
+        - name: X-Hasura-Admin-Secret
+          value_from_env: HASURA_GRAPHQL_ADMIN_SECRET
+    arguments:
+      - name: chatId
+        type: uuid!
+      - name: message
+        type: String!
+    output_type: SendMessageOutput
+    comment: "Send message to chatbot via n8n workflow"
+
+# Custom types for the action
+custom_types:
+  objects:
+    - name: SendMessageOutput
+      fields:
+        - name: success
+          type: Boolean!
+        - name: message
+          type: String
+        - name: response
+          type: String
+
+# Permissions for the sendMessage action
+permissions:
+  - role: user
+    definition:
+      # Users can only send messages to chats they own
+      # This will be validated in the n8n workflow
+      select:
+        filter: {}
+
+# Action definition in GraphQL SDL format:
+# type Mutation {
+#   sendMessage(chatId: uuid!, message: String!): SendMessageOutput
+# }
+#
+# type SendMessageOutput {
+#   success: Boolean!
+#   message: String
+#   response: String
+# }
+
